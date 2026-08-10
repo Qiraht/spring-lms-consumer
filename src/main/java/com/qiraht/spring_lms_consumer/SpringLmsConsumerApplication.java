@@ -6,8 +6,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @SpringBootApplication
 public class SpringLmsConsumerApplication {
 
-	public static void main(String[] args) {
-		SpringApplication.run(SpringLmsConsumerApplication.class, args);
-	}
-
+    public static void main(String[] args) {
+        SpringApplication.run(SpringLmsConsumerApplication.class, args);
+    }
 }
