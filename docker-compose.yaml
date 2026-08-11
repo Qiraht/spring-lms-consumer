@@ -1,0 +1,38 @@
+services:
+  spring-lms-consumer:
+    build: .
+    container_name: spring-lms-consumer
+    env_file: .env
+    environment:
+      - DB_HOST=host.docker.internal
+      - RABBITMQ_HOST=rabbitmq
+      - SMTP_HOST=mailpit
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - rabbitmq
+      - mailpit
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq-lms
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "15672:15672"
+    environment:
+      - RABBITMQ_DEFAULT_USER=${RABBITMQ_USERNAME:-guest}
+      - RABBITMQ_DEFAULT_PASS=${RABBITMQ_PASSWORD:-guest}
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit
+    container_name: mailpit-lms
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    environment:
+      - MP_SMTP_AUTH_USERNAME=admin
+      - MP_SMTP_AUTH_PASSWORD=admin
+      - MP_SMTP_AUTH_ALLOW_INSECURE=true
+    restart: unless-stopped
