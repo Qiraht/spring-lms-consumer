@@ -79,13 +79,24 @@ public class CsvService {
         return BigDecimal.valueOf(percentage).setScale(2, RoundingMode.HALF_UP).toPlainString();
     }
 
-    private String escape(String value) {
+    String escape(String value) {
         if (value == null) {
             return "";
+        }
+        if (isFormulaStart(value)) {
+            value = "'" + value;
         }
         if (value.contains(",") || value.contains("\"") || value.contains("\n")) {
             return "\"" + value.replace("\"", "\"\"") + "\"";
         }
         return value;
+    }
+
+    private boolean isFormulaStart(String value) {
+        if (value.isEmpty()) {
+            return false;
+        }
+        char c = value.charAt(0);
+        return c == '=' || c == '+' || c == '-' || c == '@';
     }
 }
