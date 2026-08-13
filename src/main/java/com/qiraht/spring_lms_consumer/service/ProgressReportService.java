@@ -6,6 +6,7 @@ import com.qiraht.spring_lms_consumer.dto.ProgressReport;
 import com.qiraht.spring_lms_consumer.dto.SummaryRow;
 import com.qiraht.spring_lms_consumer.entity.Assignment;
 import com.qiraht.spring_lms_consumer.entity.AssignmentSubmission;
+import com.qiraht.spring_lms_consumer.entity.Enrollment;
 import com.qiraht.spring_lms_consumer.entity.Material;
 import com.qiraht.spring_lms_consumer.entity.StudentProgress;
 import com.qiraht.spring_lms_consumer.entity.User;
@@ -13,8 +14,9 @@ import com.qiraht.spring_lms_consumer.repository.*;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Optional;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -38,34 +40,105 @@ public class ProgressReportService {
                 .orElseThrow(() -> new IllegalArgumentException("Class not found: " + classId))
                 .getName();
 
+        List<Enrollment> enrollments = enrollmentRepository.findByClassesIdAndRoleWithUser(classId, ClassRole.STUDENT);
+        List<User> students = enrollments.stream().map(Enrollment::getUser).toList();
+        List<UUID> studentIds = students.stream().map(User::getId).toList();
+        List<String> studentNames =
+                students.stream().map(ProgressReportService::studentName).toList();
+
+        List<Material> materials = materialRepository.findByClassesId(classId);
+        List<Assignment> assignments = assignmentRepository.findByClassesId(classId);
+        int totalMaterials = materials.size();
+        int totalAssignments = assignments.size();
+
+        Map<UUID, Map<UUID, StudentProgress>> progressByMaterial = new HashMap<>();
+        Map<UUID, Map<UUID, StudentProgress>> progressByAssignment = new HashMap<>();
+        Map<UUID, List<AssignmentSubmission>> submissionsByStudent = new HashMap<>();
+        Map<UUID, Map<UUID, AssignmentSubmission>> submissionByAssignment = new HashMap<>();
+
+        if (!studentIds.isEmpty()) {
+            for (StudentProgress progress : progressRepository.findAllForClass(studentIds, classId)) {
+                if (progress.getMaterial() != null) {
+                    progressByMaterial
+                            .computeIfAbsent(progress.getUser().getId(), k -> new HashMap<>())
+                            .put(progress.getMaterial().getId(), progress);
+                }
+                if (progress.getAssignment() != null) {
+                    progressByAssignment
+                            .computeIfAbsent(progress.getUser().getId(), k -> new HashMap<>())
+                            .put(progress.getAssignment().getId(), progress);
+                }
+            }
+            for (AssignmentSubmission submission : submissionRepository.findAllForClass(studentIds, classId)) {
+                submissionsByStudent
+                        .computeIfAbsent(submission.getUser().getId(), k -> new ArrayList<>())
+                        .add(submission);
+                submissionByAssignment
+                        .computeIfAbsent(submission.getUser().getId(), k -> new HashMap<>())
+                        .put(submission.getAssignment().getId(), submission);
+            }
+        }
+
         List<SummaryRow> summaries = new ArrayList<>();
         List<DetailRow> details = new ArrayList<>();
 
-        enrollmentRepository.findByClassesIdAndRole(classId, ClassRole.STUDENT).forEach(enrollment -> {
-            User student = enrollment.getUser();
-            UUID studentId = student.getId();
-            String studentName = student.getFirstName() + " " + student.getLastName();
+        for (int i = 0; i < students.size(); i++) {
+            UUID studentId = studentIds.get(i);
+            String studentName = studentNames.get(i);
+            List<AssignmentSubmission> studentSubmissions = submissionsByStudent.getOrDefault(studentId, List.of());
 
-            summaries.add(buildSummary(classId, studentId, className, studentName));
-            details.addAll(buildDetails(classId, studentId, studentName));
-        });
+            summaries.add(buildSummary(
+                    className,
+                    studentName,
+                    totalMaterials,
+                    totalAssignments,
+                    countCompletedMaterials(progressByMaterial.get(studentId)),
+                    studentSubmissions.size(),
+                    averageScore(studentSubmissions)));
+
+            details.addAll(buildDetails(
+                    studentId,
+                    studentName,
+                    materials,
+                    assignments,
+                    progressByMaterial.get(studentId),
+                    progressByAssignment.get(studentId),
+                    submissionByAssignment.get(studentId)));
+        }
 
         return new ProgressReport(className, summaries, details);
     }
 
-    private SummaryRow buildSummary(UUID classId, UUID studentId, String className, String studentName) {
-        Integer totalMaterials = (int) materialRepository.countByClassesId(classId);
-        Integer completedMaterials =
-                (int) progressRepository.countCompletedMaterialsByUserIdAndClassId(studentId, classId);
+    private static String studentName(User student) {
+        return student.getFirstName() + " " + student.getLastName();
+    }
 
-        Integer totalAssignments = (int) assignmentRepository.countByClassesId(classId);
-        Integer submittedAssignments = (int) submissionRepository.countByUserIdAndClassId(studentId, classId);
+    private static int countCompletedMaterials(Map<UUID, StudentProgress> materialProgress) {
+        if (materialProgress == null) {
+            return 0;
+        }
+        return (int) materialProgress.values().stream()
+                .filter(StudentProgress::getIsCompleted)
+                .count();
+    }
 
-        Double averageScoreDouble = submissionRepository.getAverageScoreByUserIdAndClassId(studentId, classId);
-        BigDecimal averageScore = averageScoreDouble != null
-                ? BigDecimal.valueOf(averageScoreDouble).setScale(2, RoundingMode.HALF_UP)
-                : BigDecimal.ZERO;
+    private static BigDecimal averageScore(List<AssignmentSubmission> submissions) {
+        if (submissions.isEmpty()) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal sum =
+                submissions.stream().map(AssignmentSubmission::getScore).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return BigDecimal.valueOf(sum.doubleValue() / submissions.size()).setScale(2, RoundingMode.HALF_UP);
+    }
 
+    private static SummaryRow buildSummary(
+            String className,
+            String studentName,
+            int totalMaterials,
+            int totalAssignments,
+            int completedMaterials,
+            int submittedAssignments,
+            BigDecimal averageScore) {
         int totalTrackableItems = totalMaterials + totalAssignments;
         int totalCompletedItems = completedMaterials + submittedAssignments;
 
@@ -86,14 +159,20 @@ public class ProgressReportService {
                 .build();
     }
 
-    private List<DetailRow> buildDetails(UUID classId, UUID studentId, String studentName) {
+    private static List<DetailRow> buildDetails(
+            UUID studentId,
+            String studentName,
+            List<Material> materials,
+            List<Assignment> assignments,
+            Map<UUID, StudentProgress> materialProgress,
+            Map<UUID, StudentProgress> assignmentProgress,
+            Map<UUID, AssignmentSubmission> submissions) {
         List<DetailRow> details = new ArrayList<>();
 
-        for (Material material : materialRepository.findByClassesId(classId)) {
-            boolean completed = progressRepository
-                    .findByUserIdAndMaterialId(studentId, material.getId())
-                    .map(StudentProgress::getIsCompleted)
-                    .orElse(false);
+        for (Material material : materials) {
+            boolean completed = materialProgress != null
+                    && materialProgress.containsKey(material.getId())
+                    && materialProgress.get(material.getId()).getIsCompleted();
             details.add(DetailRow.builder()
                     .studentName(studentName)
                     .type("MATERIAL")
@@ -102,20 +181,18 @@ public class ProgressReportService {
                     .build());
         }
 
-        for (Assignment assignment : assignmentRepository.findByClassesId(classId)) {
-            boolean completed = progressRepository
-                    .findByUserIdAndAssignmentId(studentId, assignment.getId())
-                    .map(StudentProgress::getIsCompleted)
-                    .orElse(false);
-            Optional<AssignmentSubmission> submission =
-                    submissionRepository.findByAssignmentIdAndUserId(assignment.getId(), studentId);
+        for (Assignment assignment : assignments) {
+            boolean completed = assignmentProgress != null
+                    && assignmentProgress.containsKey(assignment.getId())
+                    && assignmentProgress.get(assignment.getId()).getIsCompleted();
+            AssignmentSubmission submission = submissions != null ? submissions.get(assignment.getId()) : null;
             details.add(DetailRow.builder()
                     .studentName(studentName)
                     .type("ASSIGNMENT")
                     .title(assignment.getTitle())
                     .dueDate(assignment.getDueDate())
                     .completed(completed)
-                    .score(submission.map(AssignmentSubmission::getScore).orElse(null))
+                    .score(submission != null ? submission.getScore() : null)
                     .build());
         }
 

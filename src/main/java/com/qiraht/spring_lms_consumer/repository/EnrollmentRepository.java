@@ -5,7 +5,15 @@ import com.qiraht.spring_lms_consumer.entity.Enrollment;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface EnrollmentRepository extends JpaRepository<Enrollment, UUID> {
-    List<Enrollment> findByClassesIdAndRole(UUID classId, ClassRole role);
+    @Query(
+            """
+            SELECT e FROM Enrollment e
+            JOIN FETCH e.user
+            WHERE e.classes.id = :classId AND e.role = :role
+            """)
+    List<Enrollment> findByClassesIdAndRoleWithUser(@Param("classId") UUID classId, @Param("role") ClassRole role);
 }
