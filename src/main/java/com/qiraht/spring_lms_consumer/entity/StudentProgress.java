@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.annotations.UpdateTimestamp;
 
 @Entity
@@ -19,6 +20,7 @@ import org.hibernate.annotations.UpdateTimestamp;
             @UniqueConstraint(columnNames = {"user_id", "material_id"}),
             @UniqueConstraint(columnNames = {"user_id", "assignment_id"})
         })
+@SQLRestriction("deleted_at IS NULL")
 public class StudentProgress {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
