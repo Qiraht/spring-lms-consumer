@@ -5,7 +5,7 @@ import io.micrometer.core.instrument.binder.MeterBinder;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.amqp.rabbit.core.RabbitAdmin;
+import org.springframework.amqp.core.AmqpAdmin;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -16,7 +16,7 @@ public class DlqDepthMetrics {
 
     public static final String METRIC_NAME = "rabbitmq.queue.messages";
 
-    private final RabbitAdmin rabbitAdmin;
+    private final AmqpAdmin rabbitAdmin;
 
     @Bean
     public MeterBinder dlqDepthMeterBinder() {
