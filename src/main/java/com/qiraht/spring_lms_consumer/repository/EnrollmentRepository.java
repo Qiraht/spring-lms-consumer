@@ -1,7 +1,7 @@
 package com.qiraht.spring_lms_consumer.repository;
 
-import com.qiraht.spring_lms_consumer.enums.ClassRole;
 import com.qiraht.spring_lms_consumer.entity.Enrollment;
+import com.qiraht.spring_lms_consumer.enums.ClassRole;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;

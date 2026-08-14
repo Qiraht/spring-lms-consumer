@@ -20,8 +20,8 @@ public class DlqDepthMetrics {
 
     @Bean
     public MeterBinder dlqDepthMeterBinder() {
-        return registry -> Gauge.builder(
-                        METRIC_NAME, (Supplier<Number>) this::queueDepth, s -> s.get().doubleValue())
+        return registry -> Gauge.builder(METRIC_NAME, (Supplier<Number>) this::queueDepth, s -> s.get()
+                        .doubleValue())
                 .description("Depth of the progress.report.export.dlq dead-letter queue")
                 .tag("queue", RabbitMQConfig.DLQ)
                 .register(registry);

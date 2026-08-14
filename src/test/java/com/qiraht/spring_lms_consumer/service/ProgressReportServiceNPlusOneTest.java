@@ -2,8 +2,6 @@ package com.qiraht.spring_lms_consumer.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.qiraht.spring_lms_consumer.enums.ClassRole;
-import com.qiraht.spring_lms_consumer.enums.UserRole;
 import com.qiraht.spring_lms_consumer.dto.DetailRow;
 import com.qiraht.spring_lms_consumer.dto.ProgressReport;
 import com.qiraht.spring_lms_consumer.dto.SummaryRow;
@@ -14,6 +12,8 @@ import com.qiraht.spring_lms_consumer.entity.Enrollment;
 import com.qiraht.spring_lms_consumer.entity.Material;
 import com.qiraht.spring_lms_consumer.entity.StudentProgress;
 import com.qiraht.spring_lms_consumer.entity.User;
+import com.qiraht.spring_lms_consumer.enums.ClassRole;
+import com.qiraht.spring_lms_consumer.enums.UserRole;
 import com.qiraht.spring_lms_consumer.repository.AssignmentRepository;
 import com.qiraht.spring_lms_consumer.repository.AssignmentSubmissionRepository;
 import com.qiraht.spring_lms_consumer.repository.ClassesRepository;
