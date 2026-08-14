@@ -1,6 +1,6 @@
 package com.qiraht.spring_lms_consumer.entity;
 
-import com.qiraht.spring_lms_consumer.Enum.UserRole;
+import com.qiraht.spring_lms_consumer.enums.UserRole;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.UUID;

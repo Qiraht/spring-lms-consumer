@@ -1,6 +1,6 @@
 package com.qiraht.spring_lms_consumer.repository;
 
-import com.qiraht.spring_lms_consumer.Enum.ClassRole;
+import com.qiraht.spring_lms_consumer.enums.ClassRole;
 import com.qiraht.spring_lms_consumer.entity.Enrollment;
 import java.util.List;
 import java.util.UUID;
