@@ -18,9 +18,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 @Service
 @RequiredArgsConstructor
@@ -110,7 +113,9 @@ public class ProgressReportService {
     }
 
     private static String studentName(User student) {
-        return student.getFirstName() + " " + student.getLastName();
+        return Stream.of(student.getFirstName(), student.getLastName())
+                .filter(StringUtils::hasText)
+                .collect(Collectors.joining(" "));
     }
 
     private static int countCompletedMaterials(Map<UUID, StudentProgress> materialProgress) {

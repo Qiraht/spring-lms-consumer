@@ -7,8 +7,6 @@ import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.DirectExchange;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.QueueBuilder;
-import org.springframework.amqp.rabbit.connection.ConnectionFactory;
-import org.springframework.amqp.rabbit.core.RabbitAdmin;
 import org.springframework.amqp.support.converter.DefaultJacksonJavaTypeMapper;
 import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
 import org.springframework.context.annotation.Bean;
@@ -52,16 +50,11 @@ public class RabbitMQConfig {
     }
 
     @Bean
-    public RabbitAdmin rabbitAdmin(ConnectionFactory connectionFactory) {
-        return new RabbitAdmin(connectionFactory);
-    }
-
-    @Bean
     public DefaultJacksonJavaTypeMapper jacksonJavaTypeMapper() {
         DefaultJacksonJavaTypeMapper typeMapper = new DefaultJacksonJavaTypeMapper();
         typeMapper.setIdClassMapping(
                 Map.of("com.qiraht.spring_lms.dto.ProgressReportMessage", ProgressReportMessage.class));
-        typeMapper.setTrustedPackages("com.qiraht.spring_lms");
+        typeMapper.setTrustedPackages("com.qiraht.spring_lms", "com.qiraht.spring_lms_consumer");
         return typeMapper;
     }
 
