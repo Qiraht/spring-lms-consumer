@@ -18,6 +18,7 @@ import org.springframework.util.StringUtils;
 public class ProgressReportConsumer {
 
     private final ProgressReportExporter exporter;
+    private final ReportIdempotencyGuard idempotencyGuard;
 
     @RabbitListener(queues = RabbitMQConfig.QUEUE, ackMode = "MANUAL")
     public void process(
@@ -25,6 +26,12 @@ public class ProgressReportConsumer {
             throws IOException {
         if (message == null || message.getClassId() == null || !StringUtils.hasText(message.getRecipientEmail())) {
             throw new IllegalArgumentException("Invalid progress report message");
+        }
+
+        if (idempotencyGuard.isDuplicate(message)) {
+            channel.basicAck(deliveryTag, false);
+            log.info("Duplicate progress report message for class {}, acked and skipped", message.getClassId());
+            return;
         }
 
         exporter.exportReportAndSend(message, channel, deliveryTag);
